@@ -63,6 +63,17 @@ fieldset{border:0;padding:0;margin:0}fieldset[hidden]{display:none}.preg{font-we
 .dat{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}.dat b{display:block;font:700 26px/1.1 "Barlow Condensed",sans-serif}.dat span{font-size:14px;color:var(--mut)}
 .ojo{background:var(--albg);color:var(--al);border-radius:12px;padding:12px 14px;margin:12px 0}.ojo ul{margin:4px 0 0;padding-left:20px}
 dl{margin:0}dt{font-size:14px;color:var(--mut);margin-top:10px}dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--link)}summary::before{content:"+";width:22px;font-size:22px}details[open] summary::before{content:"–"}
+:root{--bad:light-dark(#a3261d,#ff9e94);--badbg:light-dark(#fde3e0,#46201c);--inf:light-dark(#dcebf8,#17324a)}
+.resp{border-left:4px solid var(--hoja);background:var(--bg);padding:8px 12px;margin-top:8px;border-radius:0 8px 8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.grp{border-bottom:1px solid var(--line);padding-bottom:10px}.grp .it{border:0;padding-bottom:4px}
+a.b2{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;border-radius:10px}
+.tab{width:100%;border-collapse:collapse;font-size:15px}.tab th,.tab td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}.tab th{color:var(--mut);font-weight:600}.tab th:first-child,.tab td:first-child{text-align:left}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:14px}.cal span{color:var(--mut);font-size:12px;padding:2px 0}
+.cal i{font-style:normal;aspect-ratio:1;display:grid;place-items:center;border-radius:8px;border:1px solid transparent}
+.cal .ok{background:var(--okbg);color:var(--ok);font-weight:700}.cal .media{background:var(--albg);color:var(--al);font-weight:700}.cal .falta{background:var(--badbg);color:var(--bad);font-weight:700}
+.cal .fut{border-color:var(--line);font-weight:700}.cal .libre{background:var(--inf)}.cal .hoyd{outline:2px solid var(--link);outline-offset:-2px}
+.ley{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut);margin-top:8px}.ley b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.chip.bad{background:var(--badbg);color:var(--bad)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -147,10 +158,13 @@ function salir(msg){guardaToken('');S=null;tab='hoy';H={};P=null;paso=0;if($('#d
 const escala=(k,n,v,clase)=>`<div class="esc ${clase||''}" role="group">${Array.from({length:n},(_,i)=>`<button type="button" data-a="nivel" data-k="${k}" data-v="${i+1}" aria-pressed="${+v===i+1}">${i+1}</button>`).join('')}</div>`;
 function atlHoy(){
   const hoy=S.entrenos.filter(e=>e.fecha===S.hoy),p=miPerfil();
-  return `<h2>Entreno de hoy</h2>`+(hoy.map(tarjeta).join('')||'<p class="mut">No tenés entreno asignado para hoy.</p>')+`<button class="b2 ancho" data-a="libre" style="margin-top:14px">Registrar otro entreno</button><h2>Lesiones y molestias</h2>${p.lesion==='Sí'?`<div class="ojo"><b>Tu entrenador ve esta lesión o molestia</b><p class="pre">${esc(p.lesionDetalle)}</p><div class="acc"><button class="b2" data-a="lesion">Actualizar</button><button class="b2" data-a="recuperado1">Ya me recuperé</button></div></div>`:'<p class="mut">No tenés ninguna reportada.</p><button class="b2 ancho" data-a="lesion" style="margin-top:10px">Reportar lesión o molestia</button>'}`}
+  return `<h2>Entreno de hoy</h2>`+(hoy.map(tarjeta).join('')||'<p class="mut">No tenés entreno asignado para hoy.</p>')+`<button class="b2 ancho" data-a="libre" style="margin-top:14px">Registrar otro entreno</button>${comentarios()}<h2>Lesiones y molestias</h2>${p.lesion==='Sí'?`<div class="ojo"><b>Tu entrenador ve esta lesión o molestia</b><p class="pre">${esc(p.lesionDetalle)}</p><div class="acc"><button class="b2" data-a="lesion">Actualizar</button><button class="b2" data-a="recuperado1">Ya me recuperé</button></div></div>`:'<p class="mut">No tenés ninguna reportada.</p><button class="b2 ancho" data-a="lesion" style="margin-top:10px">Reportar lesión o molestia</button>'}`}
+function comentarios(){
+  const L=S.registros.filter(r=>r.respuesta&&r.respuestaFecha.slice(0,10)>=suma(S.hoy,-13)).sort((a,b)=>a.respuestaFecha<b.respuestaFecha?1:-1).slice(0,3);
+  return L.length?`<h2>Comentarios de tu entrenador</h2>${L.map(r=>`<div class="it"><b>${esc(r.titulo)}</b> <span class="mut">${bonita(r.fecha)}</span><div class="resp">${esc(r.respuesta)}</div></div>`).join('')}`:''}
 function tarjeta(e){
   const r=S.registros.find(x=>x.entrenoId===e.id),fut=e.fecha>S.hoy;
-  return `<div class="caja"><div class="fila"><h3 class="crece">${esc(e.titulo)}</h3>${r?chipH(r.hecho):''}</div><p class="mut">${bonita(e.fecha)}</p><p class="pre">${esc(e.detalle)}</p>${r?`<p class="mut">${esc([datosReg(r),r.tiempos,r.comentario].filter(Boolean).join(' · '))}</p>`:''}${fut?'':`<button class="${r?'b2':'b'}" data-a="registrar" data-v="${esc(e.id)}" style="margin-top:8px;${r?'background:var(--bg)':''}">${r?'Cambiar registro':'Registrar cómo me fue'}</button>`}</div>`}
+  return `<div class="caja"><div class="fila"><h3 class="crece">${esc(e.titulo)}</h3>${r?chipH(r.hecho):''}</div><p class="mut">${bonita(e.fecha)}</p><p class="pre">${esc(e.detalle)}</p>${r?`<p class="mut">${esc([datosReg(r),r.tiempos,r.comentario].filter(Boolean).join(' · '))}</p>`:''}${r&&r.respuesta?`<div class="resp"><b>Tu entrenador:</b> ${esc(r.respuesta)}</div>`:''}${fut?'':`<button class="${r?'b2':'b'}" data-a="registrar" data-v="${esc(e.id)}" style="margin-top:8px;${r?'background:var(--bg)':''}">${r?'Cambiar registro':'Registrar cómo me fue'}</button>`}</div>`}
 function atlEntrenos(){
   const prox=S.entrenos.filter(e=>e.fecha>=S.hoy).sort(porFecha),ant=S.entrenos.filter(e=>e.fecha<S.hoy).sort(porFecha).reverse().slice(0,20);
   return `<h2>Próximos</h2>${prox.map(tarjeta).join('')||'<p class="mut">Todavía no hay entrenos nuevos.</p>'}<h2>Anteriores</h2>${ant.map(tarjeta).join('')||'<p class="mut">Aquí van a quedar los que ya pasaron.</p>'}`}
@@ -182,6 +196,7 @@ function leerPaso(f){
   if(paso===0){d.acepta=fd.get('acepta')||'';d.encargado=String(fd.get('encargado')||'').trim()}
   Object.assign(P,d);return d}
 document.addEventListener('change',e=>{
+  if(e.target.id==='pt2'){const m=$('#pmet');if(m)m.hidden=e.target.value!=='Otra';return}
   const f=e.target.closest('form[data-f=perfil]');if(!f)return;leerPaso(f);
   S.preguntas.filter(q=>q.s===paso&&q.si).forEach(q=>{const x=f.querySelector(`[data-q=${q.k}]`),v=ve(q,P);x.hidden=x.disabled=!v});
   if(paso===0){const a=edad(P.nacimiento),m=a!=null&&a<18;$('#enc').hidden=$('#enc').disabled=!m;$('#actxt').textContent=m?'Mi papá, mamá o persona encargada leyó esto y acepta':'Leí esto y acepto'}});
@@ -212,13 +227,49 @@ function resumen(p,propio){
 function atlPerfil(){return `<h2>Resumen</h2>${resumen(miPerfil(),true)}<button class="b ancho" data-a="editarPerfil" style="margin-top:16px">Actualizar mis datos</button>`}
 function atlMio(){return progreso(S.yo.id,true)}
 
+const p2=n=>String(n).padStart(2,'0');
+const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+':'+p2(m)+':'+p2(x):m+':'+p2(x)};
+const ritmo=p=>fmtT(p.segundos/(p.metros/1000))+' /km';
+const nomPrueba=p=>p.tipo==='Otra'?n1(p.metros/1000)+' km':p.tipo;
+// Estado de los entrenos asignados a una persona en un día.
+function estadoDia(id,u,f){
+  const E=S.entrenos.filter(e=>e.fecha===f&&esPara(e,u)&&e.fecha>=(u.desde||'')),R=S.registros.filter(r=>r.atletaId===id&&r.fecha===f);
+  if(!E.length)return R.length?'libre':'';
+  if(f>S.hoy)return 'fut';
+  const st=E.map(e=>{const r=R.find(x=>x.entrenoId===e.id);return r?r.hecho:f===S.hoy?'hoy':'sin'});
+  if(st.every(x=>x==='hoy'))return 'fut';
+  if(st.some(x=>x==='sin'||x==='no'))return 'falta';
+  return st.every(x=>x==='si'||x==='hoy')?'ok':'media'}
+function semana(id,u,a){
+  const b=suma(a,7),E=S.entrenos.filter(e=>e.fecha>=a&&e.fecha<b&&e.fecha<=S.hoy&&e.fecha>=(u.desde||'')&&esPara(e,u)),R=S.registros.filter(r=>r.atletaId===id&&r.fecha>=a&&r.fecha<b);
+  const pend=E.filter(e=>e.fecha===S.hoy&&!R.some(r=>r.entrenoId===e.id)).length,hechos=E.filter(e=>R.some(r=>r.entrenoId===e.id&&r.hecho!=='no')).length,rpe=R.filter(r=>+r.rpe);
+  return {asig:E.length-pend,hechos,min:R.reduce((s,r)=>s+(+r.minutos||0),0),km:R.reduce((s,r)=>s+(+r.km||0),0),rpe:rpe.length?rpe.reduce((s,r)=>s+ +r.rpe,0)/rpe.length:null}}
+const CAL={};
+function calendario(id){
+  const u=persona(id),m=CAL[id]||S.hoy.slice(0,7),d1=m+'-01',ini=lunes(d1);
+  const ultimo=aTexto(new Date(aFecha(d1).getFullYear(),aFecha(d1).getMonth()+1,0)),dias=[];
+  for(let f=ini;f<=ultimo||((aFecha(f).getDay()+6)%7);f=suma(f,1))dias.push(f);
+  const tit=aFecha(d1).toLocaleDateString('es-CR',{month:'long',year:'numeric'});
+  return `<div class="fila" style="margin-top:8px"><button class="b2" data-a="mes" data-v="-1" data-id="${esc(id)}" aria-label="Mes anterior">‹</button><b class="crece" style="text-align:center;font-size:17px">${esc(tit)}</b><button class="b2" data-a="mes" data-v="1" data-id="${esc(id)}" aria-label="Mes siguiente">›</button></div>
+  <div class="cal" style="margin-top:8px">${['L','K','M','J','V','S','D'].map(x=>`<span>${x==='K'?'M':x}</span>`).join('')}${dias.map(f=>{const fuera=f.slice(0,7)!==m,e=fuera?'':estadoDia(id,u,f);return `<i class="${e} ${f===S.hoy?'hoyd':''}" style="${fuera?'opacity:.3':''}">${aFecha(f).getDate()}</i>`}).join('')}</div>
+  <div class="ley"><span><b style="background:var(--okbg)"></b>Hecho</span><span><b style="background:var(--albg)"></b>A medias</span><span><b style="background:var(--badbg)"></b>Faltó</span><span><b style="border:1px solid var(--line)"></b>Por venir</span><span><b style="background:var(--inf)"></b>Por su cuenta</span></div>`}
+function pruebas(id,propio){
+  const L=S.pruebas.filter(p=>p.atletaId===id).sort(porFecha),G={};L.forEach(p=>(G[nomPrueba(p)]=G[nomPrueba(p)]||[]).push(p));
+  const bloques=Object.entries(G).map(([k,a])=>{const mejor=a.reduce((x,y)=>+y.segundos<+x.segundos?y:x);
+    return `<h3 style="margin-top:14px">${esc(k)} <span class="mut" style="font:400 14px Barlow,sans-serif">· mejor ${fmtT(mejor.segundos)}</span></h3>${a.slice().reverse().map((p,i,arr)=>{const prev=arr[i+1],dif=prev?p.segundos-prev.segundos:0;
+      return `<button class="it" data-a="prueba" data-v="${esc(p.id)}"><span class="fila"><b class="crece">${fmtT(p.segundos)}</b>${prev?`<span class="chip ${dif<0?'ok':dif>0?'bad':''}">${dif<0?'−':dif>0?'+':''}${fmtT(Math.abs(dif))}</span>`:''}</span><span class="mut">${bonita(p.fecha)} · ${ritmo(p)}${p.nota?' · '+esc(p.nota):''}</span></button>`}).join('')}`}).join('');
+  return `<h2>Pruebas</h2>${bloques||'<p class="mut">Todavía no hay pruebas. Sirven para ver la mejora con el tiempo, por ejemplo 1 km o 5 km cronometrados.</p>'}<button class="b2 ancho" data-a="nuevaPrueba" data-v="${esc(id)}" style="margin-top:10px">Registrar prueba</button>`}
 function progreso(id,propio){
-  const rs=S.registros.filter(r=>r.atletaId===id).sort(porFecha).reverse();
-  const l0=lunes(S.hoy);
-  const sem=Array.from({length:6},(_,i)=>{const a=suma(l0,(i-5)*7),b=suma(a,7);const x=rs.filter(r=>r.fecha>=a&&r.fecha<b);return {a,km:x.reduce((s,r)=>s+(+r.km||0),0),ua:x.reduce((s,r)=>s+(+r.minutos||0)*(+r.rpe||0),0)}});
+  const u=persona(id),rs=S.registros.filter(r=>r.atletaId===id).sort(porFecha).reverse();
+  const l0=lunes(S.hoy),A=semana(id,u,l0),B=semana(id,u,suma(l0,-7)),c=x=>x.asig?x.hechos+' de '+x.asig:'–';
+  const fila=(t,a,b)=>`<tr><td>${t}</td><td><b>${a}</b></td><td>${b}</td></tr>`;
+  const sem=Array.from({length:6},(_,i)=>{const a=suma(l0,(i-5)*7),b=suma(a,7);const x=rs.filter(r=>r.fecha>=a&&r.fecha<b);return {a,km:x.reduce((s,r)=>s+(+r.km||0),0)}});
   const mx=Math.max(1,...sem.map(s=>s.km));
-  return `<h2>Kilómetros por semana</h2><div class="bars">${sem.map(s=>`<div>${n1(s.km)}<i style="height:${s.km/mx*80}px"></i><span>${aFecha(s.a).getDate()}/${aFecha(s.a).getMonth()+1}</span></div>`).join('')}</div><p class="mut">Semana que inicia el lunes indicado. Carga de esta semana: ${Math.round(sem[5].ua)} (minutos × esfuerzo).</p>
-  <h2>Entrenos registrados</h2>${rs.slice(0,25).map(r=>`<${propio&&!r.entrenoId?`button data-a="editarLibre" data-v="${esc(r.id)}"`:'div'} class="it"><span class="fila"><b class="crece">${esc(r.titulo)}</b>${chipH(r.hecho)}</span><span class="mut">${bonita(r.fecha)}${datosReg(r)?' · '+esc(datosReg(r)):''}</span>${r.tiempos?`<span class="pre" style="display:block">${esc(r.tiempos)}</span>`:''}${r.comentario?`<span class="mut pre" style="display:block">${esc(r.comentario)}</span>`:''}</${propio&&!r.entrenoId?'button':'div'}>`).join('')||'<p class="mut">Todavía no hay registros.</p>'}`}
+  return `<h2>Resumen semanal</h2><table class="tab"><thead><tr><th></th><th>Esta semana</th><th>La pasada</th></tr></thead><tbody>${fila('Entrenos cumplidos',c(A),c(B))}${fila('Minutos',A.min||'–',B.min||'–')}${fila('Kilómetros',A.km?n1(A.km):'–',B.km?n1(B.km):'–')}${fila('Esfuerzo promedio',A.rpe?n1(A.rpe)+'/10':'–',B.rpe?n1(B.rpe)+'/10':'–')}</tbody></table><p class="mut" style="margin-top:6px">Semanas de lunes a domingo. El entreno de hoy cuenta cuando se registra.</p>
+  <h2>Calendario</h2><div id="cal-${esc(id)}">${calendario(id)}</div>
+  ${pruebas(id,propio)}
+  <h2>Kilómetros por semana</h2><div class="bars">${sem.map(s=>`<div>${n1(s.km)}<i style="height:${s.km/mx*80}px"></i><span>${aFecha(s.a).getDate()}/${aFecha(s.a).getMonth()+1}</span></div>`).join('')}</div>
+  <h2>Entrenos registrados</h2>${rs.slice(0,25).map(r=>`<div class="${propio?'':'grp'}"><${propio&&!r.entrenoId?`button data-a="editarLibre" data-v="${esc(r.id)}"`:'div'} class="it"><span class="fila"><b class="crece">${esc(r.titulo)}</b>${chipH(r.hecho)}</span><span class="mut">${bonita(r.fecha)}${datosReg(r)?' · '+esc(datosReg(r)):''}</span>${r.tiempos?`<span class="pre" style="display:block">${esc(r.tiempos)}</span>`:''}${r.comentario?`<span class="mut pre" style="display:block">${esc(r.comentario)}</span>`:''}${r.respuesta?`<span class="resp" style="display:block"><b>${propio?'Tu entrenador':'Tu comentario'}:</b> ${esc(r.respuesta)}</span>`:''}</${propio&&!r.entrenoId?'button':'div'}>${propio?'':`<button class="b2" data-a="responder" data-v="${esc(r.id)}">${r.respuesta?'Editar comentario':'Comentar'}</button>`}</div>`).join('')||'<p class="mut">Todavía no hay registros.</p>'}`}
 
 // Entrenador
 // Entrenos de los últimos 7 días que le tocaban, desde que tiene acceso.
@@ -229,18 +280,24 @@ function admHoy(){
   const T=atletas();if(!T.length)return `<div class="caja"><h3>Agregá a tu primer atleta</h3><p>La app le crea un usuario y un PIN para que se los mandés.</p><button class="b" data-a="nuevo" style="margin-top:12px">Agregar atleta</button></div>`;
   const les=T.map(a=>({a,p:perfilDe(a.id)})).filter(x=>x.p&&(x.p.lesion==='Sí'||medico(x.p))),sinP=T.filter(a=>!perfilDe(a.id));
   const C=T.map(a=>({a,c:cumple(a)})),fal=C.filter(x=>x.c.faltas.length),dia=C.filter(x=>!x.c.faltas.length&&x.c.hechos),resto=C.filter(x=>!x.c.faltas.length&&!x.c.hechos);
-  const fila=x=>{const c=x.c,n=c.faltas.length;return `<button class="it" data-a="atleta" data-v="${esc(x.a.id)}"><span class="fila"><b class="crece">${esc(x.a.nombre)}</b><span class="chip ${n?'al':c.hechos?'ok':''}">${n?(n===1?'Faltó 1':'Faltó '+n):c.hechos?'Al día':c.hoy?'Pendiente hoy':'Sin entrenos aún'}</span></span><span class="mut">${c.total?`Cumplió ${c.hechos} de ${c.total}${c.medias?` (${c.medias} a medias)`:''}${c.hoy&&(n||c.hechos)?' · falta el de hoy':''}`:c.hoy?'Tiene pendiente el entreno de hoy':'No le ha tocado ninguno en estos días'}${c.faltas.map(f=>'<br>'+bonita(f.e.fecha)+': '+esc(f.e.titulo)+(f.st==='no'?', no lo hizo':', sin registrar')).join('')}</span></button>`};
+  const recordar=x=>{const c=x.c,L=c.faltas.map(f=>bonita(f.e.fecha).toLowerCase()+': '+f.e.titulo);if(!L.length)return '';if(c.hoy)L.push('el de hoy');const p=perfilDe(x.a.id)||{};
+    const t=`Hola, ${x.a.nombre.split(' ')[0]}. Te recuerdo registrar ${L.length>1?'estos entrenos':'este entreno'} en la app de atletismo:\n- ${L.join('\n- ')}\n${S.enlace||''}`;
+    return `<a class="b2" href="${esc(waUrl(p.telefono,t))}" target="_blank" rel="noopener">Recordar por WhatsApp</a>${p.telefono?'':' <span class="mut">sin teléfono en su perfil</span>'}`};
+  const fila=x=>{const c=x.c,n=c.faltas.length,rec=recordar(x);return `<div class="${rec?'grp':''}"><button class="it" data-a="atleta" data-v="${esc(x.a.id)}"><span class="fila"><b class="crece">${esc(x.a.nombre)}</b><span class="chip ${n?'al':c.hechos?'ok':''}">${n?(n===1?'Faltó 1':'Faltó '+n):c.hechos?'Al día':c.hoy?'Pendiente hoy':'Sin entrenos aún'}</span></span><span class="mut">${c.total?`Cumplió ${c.hechos} de ${c.total}${c.medias?` (${c.medias} a medias)`:''}${c.hoy&&(n||c.hechos)?' · falta el de hoy':''}`:c.hoy?'Tiene pendiente el entreno de hoy':'No le ha tocado ninguno en estos días'}${c.faltas.map(f=>'<br>'+bonita(f.e.fecha)+': '+esc(f.e.titulo)+(f.st==='no'?', no lo hizo':', sin registrar')).join('')}</span></button>${rec}</div>`};
+  const sinR=S.registros.filter(r=>!r.respuesta&&r.fecha>=suma(S.hoy,-2)&&persona(r.atletaId)).sort((a,b)=>a.actualizado<b.actualizado?1:-1);
   const hoy=S.entrenos.filter(e=>e.fecha===S.hoy);
   return `<div class="nums"><div><b>${les.length}</b>${les.length===1?'con alerta de salud':'con alertas de salud'}</div><div><b>${fal.length}</b>${fal.length===1?'faltó a entrenos':'faltaron a entrenos'}</div><div><b>${dia.length}</b>al día</div></div>
   <h2>Lesiones y salud</h2>${les.map(x=>`<button class="it" data-a="atleta" data-v="${esc(x.a.id)}"><span class="fila"><b class="crece">${esc(x.a.nombre)}</b><span class="chip al">${medico(x.p)?'Consulta médica':'Lesión'}</span></span><span class="mut pre" style="display:block;margin:2px 0 0">${x.p.lesion==='Sí'?esc(x.p.lesionDetalle):'Revisá sus respuestas de salud en el perfil'}</span></button>`).join('')||'<p class="mut">Nadie ha reportado lesiones.</p>'}${sinP.length?`<p class="mut" style="margin-top:10px">Sin expediente todavía: ${sinP.map(a=>esc(a.nombre)).join(', ')}</p>`:''}
+  <h2>Para comentar</h2>${sinR.map(r=>`<button class="it" data-a="responder" data-v="${esc(r.id)}"><span class="fila"><b class="crece">${esc(nombre(r.atletaId))}</b>${chipH(r.hecho)}</span><span class="mut">${bonita(r.fecha)} · ${esc(r.titulo)}${datosReg(r)?' · '+esc(datosReg(r)):''}</span>${r.comentario?`<span class="mut pre" style="display:block">“${esc(r.comentario)}”</span>`:''}</button>`).join('')||'<p class="mut">No hay registros nuevos de los últimos 3 días sin comentario.</p>'}
   <h2>Cumplimiento de 7 días</h2>${[...fal,...dia,...resto].map(fila).join('')}
   <h2>Entrenos de hoy</h2>${hoy.map(filaEntreno).join('')||'<p class="mut">No hay entrenos para hoy.</p>'}<button class="b ancho" data-a="nuevoEntreno" style="margin-top:16px">Subir entreno</button>`}
 function filaEntreno(e){
   const A=atletas().filter(a=>esPara(e,a)),n=S.registros.filter(r=>r.entrenoId===e.id).length;
   return `<button class="it" data-a="entreno" data-v="${esc(e.id)}"><span class="fila"><b class="crece">${esc(e.titulo)}</b><span class="chip">${e.fecha>S.hoy?A.length+(A.length===1?' atleta':' atletas'):n+' de '+Math.max(n,A.length)}</span></span><span class="mut">${bonita(e.fecha)} · ${esc(paraQuien(e))}</span></button>`}
+const duracion=t=>{const n=t.dias.length?Math.max(...t.dias.map(x=>x.d))+1:0;return n>=7?Math.ceil(n/7)+(Math.ceil(n/7)===1?' semana':' semanas'):n+(n===1?' día':' días')};
 function admEntrenos(){
   const p=S.entrenos.filter(e=>e.fecha>=S.hoy).sort(porFecha),a=S.entrenos.filter(e=>e.fecha<S.hoy).sort(porFecha).reverse().slice(0,40);
-  return `<button class="b ancho" data-a="nuevoEntreno" style="margin-top:18px">Subir entreno</button><h2>De hoy en adelante</h2>${p.map(filaEntreno).join('')||'<p class="mut">No hay entrenos programados.</p>'}<h2>Anteriores</h2>${a.map(filaEntreno).join('')||'<p class="mut">Todavía no hay.</p>'}`}
+  return `<button class="b ancho" data-a="nuevoEntreno" style="margin-top:18px">Subir entreno</button><h2>Plantillas</h2>${S.plantillas.map(t=>`<button class="it" data-a="plantilla" data-v="${esc(t.id)}"><span class="fila"><b class="crece">${esc(t.nombre)}</b><span class="chip">${t.dias.length} entrenos</span></span><span class="mut">${duracion(t)}</span></button>`).join('')||'<p class="mut">Guardá un bloque de entrenos como plantilla para volver a asignarlo con otra fecha o a otro grupo.</p>'}<button class="b2 ancho" data-a="nuevaPlantilla" style="margin-top:10px">Guardar entrenos como plantilla</button><h2>De hoy en adelante</h2>${p.map(filaEntreno).join('')||'<p class="mut">No hay entrenos programados.</p>'}<h2>Anteriores</h2>${a.map(filaEntreno).join('')||'<p class="mut">Todavía no hay.</p>'}`}
 function admGente(){
   const fila=p=>`<button class="it" data-a="${p.rol==='atleta'?'atleta':'acceso'}" data-v="${esc(p.id)}"><span class="fila"><b class="crece">${esc(p.nombre)}</b>${!p.activo?'<span class="chip al">Sin acceso</span>':p.rol!=='atleta'?'':!perfilDe(p.id)?'<span class="chip">Sin perfil</span>':medico(perfilDe(p.id))?'<span class="chip al">Consulta médica</span>':`<span class="chip ok">${nivel(perfilDe(p.id))[0]}</span>`}</span><span class="mut">${esc([p.grupo,'usuario '+p.usuario].filter(Boolean).join(' · '))}</span></button>`;
   const L=[...S.personas].sort((a,b)=>b.activo-a.activo||a.nombre.localeCompare(b.nombre)),at=L.filter(p=>p.rol==='atleta');
@@ -263,20 +320,48 @@ function formEntreno(e,copia){
   <label for="ep">Para</label><select id="ep" name="para">${o('todos','Todos')}${gs.length?`<optgroup label="Grupo">${gs.map(g=>o('grupo:'+g,g)).join('')}</optgroup>`:''}<optgroup label="Atleta">${atletas().map(a=>o('atleta:'+a.id,a.nombre)).join('')}</optgroup></select>
   <label for="et">Título</label><input id="et" name="titulo" maxlength="80" placeholder="Series de 400" value="${esc(v.titulo)}" required><label for="ed">Entreno</label><textarea id="ed" name="detalle" maxlength="3000" style="min-height:170px" placeholder="Calentamiento, parte principal, vuelta a la calma">${esc(v.detalle)}</textarea><p class="err" role="alert"></p><button class="b ancho" style="margin-top:16px">Guardar entreno</button></form>`)}
 function verEntreno(id){
+  vista=()=>verEntreno(id);
   const e=S.entrenos.find(x=>x.id===id);if(!e)return;
   const rs=S.registros.filter(r=>r.entrenoId===id),falta=e.fecha<=S.hoy?atletas().filter(a=>esPara(e,a)&&!rs.some(r=>r.atletaId===a.id)):[];
   abrir(`<h2 style="margin-top:0">${esc(e.titulo)}</h2><p class="mut">${bonita(e.fecha)} · ${esc(paraQuien(e))}</p><p class="pre">${esc(e.detalle)}</p><div class="acc"><button class="b2" data-a="editarEntreno" data-v="${esc(id)}">Editar</button><button class="b2" data-a="copiarEntreno" data-v="${esc(id)}">Duplicar</button><button class="b2" data-a="borrar1" data-v="${esc(id)}">Borrar</button></div><p class="err" role="alert"></p>
-  <h2>Cómo les fue</h2>${rs.map(r=>`<div class="it"><span class="fila"><b class="crece">${esc((persona(r.atletaId)||{nombre:'Atleta'}).nombre)}</b>${chipH(r.hecho)}</span><span class="mut">${esc(datosReg(r))}</span>${r.tiempos?`<p class="pre">${esc(r.tiempos)}</p>`:''}${r.comentario?`<p class="mut pre">${esc(r.comentario)}</p>`:''}</div>`).join('')||'<p class="mut">Nadie ha registrado todavía.</p>'}${falta.length?`<p style="margin-top:12px"><b>Faltan:</b> ${falta.map(a=>esc(a.nombre)).join(', ')}</p>`:''}`)}
+  <h2>Cómo les fue</h2>${rs.map(r=>`<div class="it"><span class="fila"><b class="crece">${esc((persona(r.atletaId)||{nombre:'Atleta'}).nombre)}</b>${chipH(r.hecho)}</span><span class="mut">${esc(datosReg(r))}</span>${r.tiempos?`<p class="pre">${esc(r.tiempos)}</p>`:''}${r.comentario?`<p class="mut pre">${esc(r.comentario)}</p>`:''}${r.respuesta?`<div class="resp"><b>Tu comentario:</b> ${esc(r.respuesta)}</div>`:''}<button class="b2" data-a="responder" data-v="${esc(r.id)}" style="margin-top:6px">${r.respuesta?'Editar comentario':'Comentar'}</button></div>`).join('')||'<p class="mut">Nadie ha registrado todavía.</p>'}${falta.length?`<p style="margin-top:12px"><b>Faltan:</b> ${falta.map(a=>esc(a.nombre)).join(', ')}</p>`:''}`)}
 function verPersona(id,solo){
+  vista=()=>verPersona(id,solo);
   const p=persona(id);if(!p)return;
   abrir(`<h2 style="margin-top:0">${esc(p.nombre)}</h2><p class="mut">${esc([p.grupo,'usuario '+p.usuario,p.activo?'con acceso':'sin acceso'].filter(Boolean).join(' · '))}</p><div class="acc"><button class="b2" data-a="pin1" data-v="${esc(id)}">Cambiar PIN</button><button class="b2" data-a="editar" data-v="${esc(id)}">Editar</button>${id===S.yo.id?'':`<button class="b2" data-a="${p.activo?'quitar1':'activar'}" data-v="${esc(id)}">${p.activo?'Quitar acceso':'Devolver acceso'}</button><button class="b2" data-a="eliminar1" data-v="${esc(id)}">Borrar usuario</button>`}</div><p class="err" role="alert"></p>${solo?'':`<h2>Perfil</h2>${perfilDe(id)?resumen(perfilDe(id),false):'<p class="mut">Todavía no ha llenado su expediente. Le va a salir al entrar a la app.</p>'}`+progreso(id,false)}`)}
 function formPersona(p){
   abrir(`<form data-f="persona" data-id="${esc(p?p.id:'')}"><h2 style="margin-top:0">${p?'Editar persona':'Agregar persona'}</h2><label for="pn">Nombre y apellido</label><input id="pn" name="nombre" maxlength="60" value="${esc(p?p.nombre:'')}" required><label for="pg">Grupo (opcional)</label><input id="pg" name="grupo" maxlength="40" list="gs" placeholder="Velocidad, Fondo…" value="${esc(p?p.grupo:'')}"><datalist id="gs">${grupos().map(g=>`<option value="${esc(g)}">`).join('')}</datalist><label for="pu">Usuario${p?'':' (opcional)'}</label><input id="pu" name="usuario" maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" ${p?'required':'placeholder="Vacío: lo crea la app"'} value="${esc(p?p.usuario:'')}"><p class="mut">Letras y números, sin espacios ni tildes.</p>${p?'':`<label for="pp">PIN de 6 números (opcional)</label><input id="pp" name="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Vacío: lo crea la app"><label for="pt">WhatsApp (opcional)</label><input id="pt" name="tel" type="tel" maxlength="20" autocomplete="off" placeholder="8888 8888"><p class="mut">Para abrir su chat directo al mandarle el acceso. No se guarda.</p><label for="pr">Tipo de acceso</label><select id="pr" name="rol"><option value="atleta">Atleta: ve solo lo suyo</option><option value="admin">Entrenador: ve y administra todo</option></select>`}<p class="err" role="alert"></p><button class="b ancho" style="margin-top:16px">${p?'Guardar':'Crear acceso'}</button></form>`)}
 function formPin(id){
   abrir(`<form data-f="pin" data-id="${esc(id)}"><h2 style="margin-top:0">Cambiar PIN de ${esc(nombre(id))}</h2><p>El PIN anterior deja de servir.</p><label for="np">PIN nuevo de 6 números (opcional)</label><input id="np" name="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Vacío: lo crea la app"><p class="err" role="alert"></p><button class="b ancho" style="margin-top:16px">Guardar PIN nuevo</button></form>`)}
-let mensaje='';
+let mensaje='',vista=null;
+function selPara(v,id){
+  const o=(val,t)=>`<option value="${esc(val)}" ${v===val?'selected':''}>${esc(t)}</option>`,gs=grupos();
+  return `<select id="${id}" name="para">${o('todos','Todos')}${gs.length?`<optgroup label="Grupo">${gs.map(g=>o('grupo:'+g,g)).join('')}</optgroup>`:''}<optgroup label="Atleta">${atletas().map(a=>o('atleta:'+a.id,a.nombre)).join('')}</optgroup></select>`}
+function formResponder(id){
+  const r=S.registros.find(x=>x.id===id);if(!r)return;
+  abrir(`<form data-f="responder" data-id="${esc(id)}"><h2 style="margin-top:0">Comentario para ${esc(nombre(r.atletaId).split(' ')[0])}</h2><p><b>${esc(r.titulo)}</b> · ${bonita(r.fecha)} ${chipH(r.hecho)}</p><p class="mut">${esc([datosReg(r),r.tiempos].filter(Boolean).join(' · '))}</p>${r.comentario?`<p class="pre">“${esc(r.comentario)}”</p>`:''}<label for="rx">Tu comentario</label><textarea id="rx" name="texto" maxlength="500" placeholder="Buen trabajo, mantené ese ritmo.">${esc(r.respuesta)}</textarea><p class="mut" style="margin-top:6px">Lo ve en su app. Para quitarlo, dejalo vacío.</p><p class="err" role="alert"></p><button class="b ancho" style="margin-top:16px">Guardar comentario</button></form>`)}
+function formPrueba(atletaId,id){
+  const p=id?S.pruebas.find(x=>x.id===id):null,t=p?p.tipo:'5 km',o=['1 km','3 km','5 km','10 km','Otra'];
+  abrir(`<form data-f="prueba" data-id="${esc(p?p.id:'')}" data-atleta="${esc(p?p.atletaId:atletaId)}"><h2 style="margin-top:0">${p?'Editar prueba':'Registrar prueba'}</h2>${S.yo.rol==='admin'?`<p class="mut">${esc(nombre(p?p.atletaId:atletaId))}</p>`:''}
+  <label for="pf">Fecha</label><input id="pf" name="fecha" type="date" max="${S.hoy}" value="${esc(p?p.fecha:S.hoy)}" required>
+  <label for="pt2">Distancia</label><select id="pt2" name="tipo">${o.map(x=>`<option ${x===t?'selected':''}>${x}</option>`).join('')}</select>
+  <div id="pmet" ${t==='Otra'?'':'hidden'}><label for="pm">Distancia en metros</label><input id="pm" name="metros" inputmode="numeric" value="${esc(p&&p.tipo==='Otra'?p.metros:'')}" placeholder="2000"></div>
+  <label for="pz">Tiempo</label><input id="pz" name="tiempo" inputmode="text" required value="${esc(p?fmtT(p.segundos):'')}" placeholder="24:35 o 1:02:10" autocomplete="off">
+  <label for="pn2">Nota (opcional)</label><input id="pn2" name="nota" maxlength="300" value="${esc(p?p.nota:'')}" placeholder="Pista, con calor">
+  <p class="err" role="alert"></p><button class="b ancho" style="margin-top:16px">Guardar prueba</button>${p?`<button type="button" class="b2 ancho" data-a="borrarPrueba1" data-v="${esc(p.id)}" style="margin-top:10px">Borrar prueba</button>`:''}</form>`)}
+function formPlantilla(){
+  const d=lunes(S.hoy);
+  abrir(`<form data-f="plantilla"><h2 style="margin-top:0">Guardar como plantilla</h2><p>Toma los entrenos ya cargados en un rango de fechas para un mismo destino.</p><label for="tn">Nombre</label><input id="tn" name="nombre" maxlength="80" required placeholder="5 km principiante, semanas 1 a 4"><label for="tp">Entrenos de</label>${selPara('todos','tp')}
+  <div class="fila"><div class="crece"><label for="td">Desde</label><input id="td" name="desde" type="date" value="${d}" required></div><div class="crece"><label for="th">Hasta</label><input id="th" name="hasta" type="date" value="${suma(d,27)}" required></div></div>
+  <p class="mut" style="margin-top:8px">Al usarla, la fecha de inicio que elijas va a ocupar el lugar de "Desde". Si "Desde" es un lunes, empezala también un lunes para conservar los días.</p><p class="err" role="alert"></p><button class="b ancho" style="margin-top:16px">Guardar plantilla</button></form>`)}
+function verPlantilla(id){
+  const t=S.plantillas.find(x=>x.id===id);if(!t)return;
+  abrir(`<form data-f="aplicar" data-id="${esc(id)}"><h2 style="margin-top:0">${esc(t.nombre)}</h2><p class="mut">${t.dias.length} entrenos · ${duracion(t)}</p><ul style="padding-left:20px;margin:8px 0">${t.dias.slice(0,4).map(x=>`<li>Día ${x.d+1}: ${esc(x.t)}</li>`).join('')}${t.dias.length>4?`<li class="mut">y ${t.dias.length-4} más</li>`:''}</ul>
+  <h3 style="margin-top:16px">Asignar</h3><label for="ap">Para</label>${selPara('todos','ap')}<label for="ai">Fecha de inicio (día 1)</label><input id="ai" name="inicio" type="date" min="${S.hoy}" value="${suma(lunes(S.hoy),7)}" required>
+  <p class="err" role="alert"></p><button class="b ancho" style="margin-top:16px">Crear entrenos</button><button type="button" class="b2 ancho" data-a="borrarPlantilla1" data-v="${esc(id)}" style="margin-top:10px">Borrar plantilla</button></form>`)}
 // Abre WhatsApp con el mensaje listo. Con 8 dígitos se asume Costa Rica (+506).
-function linkWa(tel){let n=String(tel||'').replace(/\D/g,'');if(n.length===8)n='506'+n;if(n.length<10||n.length>15)n='';return 'https:/'+'/wa.me/'+n+'?text='+encodeURIComponent(mensaje)}
+function waUrl(tel,t){let n=String(tel||'').replace(/\D/g,'');if(n.length===8)n='506'+n;if(n.length<10||n.length>15)n='';return 'https:/'+'/wa.me/'+n+'?text='+encodeURIComponent(t)}
+const linkWa=tel=>waUrl(tel,mensaje);
 function verPin(x,tel){
   mensaje=`Hola, ${x.nombre.split(' ')[0]}. Ya podés entrar a la app Atletismo Vida Saludable.\n${x.enlace?x.enlace+'\n':''}Usuario: ${x.usuario}\nPIN: ${x.pin}`;
   abrir(`<h2 style="margin-top:0">Acceso de ${esc(x.nombre)}</h2><p>Usuario: <b>${esc(x.usuario)}</b></p><p class="pin">${esc(x.pin)}</p><p class="mut">Mandalo ahora: el PIN no se vuelve a mostrar. Si se pierde, generás otro.</p><a class="b ancho wa" href="${esc(linkWa(tel))}" target="_blank" rel="noopener">Enviar por WhatsApp</a><p class="mut" style="margin-top:6px">${/wa\.me\/\d/.test(linkWa(tel))?'Se abre el chat de '+esc(x.nombre.split(' ')[0])+' con el mensaje listo. Solo tocás enviar.':'Se abre WhatsApp con el mensaje listo. Elegís a quién mandarlo.'}</p><button class="b2 ancho" data-a="copiar" style="margin-top:10px">Copiar mensaje</button><label for="msj">Mensaje</label><textarea id="msj" readonly style="min-height:130px">${esc(mensaje)}</textarea>`)}
@@ -286,7 +371,9 @@ async function copiar(){
   $('#dlg [data-a=copiar]').textContent=ok?'Copiado':'Seleccionado: copialo con tu teléfono'}
 
 // ---------- eventos ----------
-const cerrar=()=>{if($('#dlg').open)$('#dlg').close()};
+const cerrar=()=>{vista=null;if($('#dlg').open)$('#dlg').close()};
+// Después de guardar desde una ventana, vuelve a la ficha que estaba abierta.
+const tras=m=>{const v=vista;pintar();if(v)v();else cerrar();avisar(m)};
 const listo=m=>{cerrar();pintar();avisar(m)};
 const nombre=id=>persona(id).nombre;
 const A={
@@ -300,6 +387,14 @@ const A={
   libre:()=>formRegistro(),editarLibre:v=>formRegistro(null,S.registros.find(r=>r.id===v)),
   editarPerfil:()=>{P=null;pintarExpediente();scrollTo(0,0)},
   atras:()=>{const f=$('form[data-f=perfil]');if(paso){leerPaso(f);paso--;pintarExpediente()}else{P=null;pintar()}scrollTo(0,0)},
+  responder:formResponder,
+  nuevaPrueba:v=>formPrueba(v),prueba:v=>formPrueba(null,v),
+  borrarPrueba1:v=>confirmar('¿Borrar esta prueba?','Borrar prueba','borrarPrueba2',v),
+  borrarPrueba2:async(v,b)=>{if(await pedir('borrarPrueba',{id:v},b))tras('Prueba borrada')},
+  mes:(v,b)=>{const id=b.dataset.id,m=CAL[id]||S.hoy.slice(0,7),d=aFecha(m+'-01');d.setMonth(d.getMonth()+ +v);CAL[id]=aTexto(d).slice(0,7);const c=document.getElementById('cal-'+id);if(c)c.innerHTML=calendario(id)},
+  nuevaPlantilla:formPlantilla,plantilla:verPlantilla,
+  borrarPlantilla1:v=>confirmar('¿Borrar esta plantilla? Los entrenos que ya creaste con ella no se borran.','Borrar plantilla','borrarPlantilla2',v),
+  borrarPlantilla2:async(v,b)=>{if(await pedir('borrarPlantilla',{id:v},b))listo('Plantilla borrada')},
   nuevoEntreno:()=>formEntreno(),entreno:verEntreno,
   editarEntreno:v=>formEntreno(S.entrenos.find(e=>e.id===v)),copiarEntreno:v=>formEntreno(S.entrenos.find(e=>e.id===v),true),
   borrar1:v=>confirmar('¿Borrar este entreno? Lo que ya registraron los atletas se conserva.','Borrar entreno','borrar2',v),
@@ -324,6 +419,10 @@ const F={
     if(!await pedir('guardarPerfil',{valores:v,final:fin},b))return;
     if(fin){P=null;paso=0;tab='perfil';pintar();avisar('Perfil guardado')}else{paso++;pintarExpediente()}
     scrollTo(0,0)},
+  responder:async(d,f,b)=>{d.id=f.dataset.id;if(await pedir('responderRegistro',d,b))tras(d.texto.trim()?'Comentario guardado':'Comentario quitado')},
+  prueba:async(d,f,b)=>{d.id=f.dataset.id;d.atletaId=f.dataset.atleta;if(await pedir('guardarPrueba',d,b))tras('Prueba guardada')},
+  plantilla:async(d,f,b)=>{const r=await pedir('guardarPlantilla',d,b);if(r)listo('Plantilla guardada con '+r.extra.n+' entrenos')},
+  aplicar:async(d,f,b)=>{d.id=f.dataset.id;const r=await pedir('aplicarPlantilla',d,b);if(r)listo('Se crearon '+r.extra.n+' entrenos')},
   pin:async(d,f,b)=>{d.id=f.dataset.id;const r=await pedir('cambiarPin',d,b);if(r){pintar();verPin(r.extra,(perfilDe(d.id)||{}).telefono)}},
   persona:async(d,f,b)=>{d.id=f.dataset.id;const r=await pedir(d.id?'editarPersona':'crearPersona',d,b);if(!r)return;if(d.id)listo('Cambios guardados');else{pintar();verPin(r.extra,d.tel)}}
 };
